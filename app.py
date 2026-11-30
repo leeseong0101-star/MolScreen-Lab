@@ -9,6 +9,7 @@ from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 import sklearn
 from research import research_ui
+from qsar import qsar_ui, demo_data
 
 SAMPLE = pd.DataFrame({'Compound':['Aspirin','Paracetamol','Ibuprofen','Caffeine','Benzoic acid','Catechol'], 'SMILES':['CC(=O)Oc1ccccc1C(=O)O','CC(=O)Nc1ccc(O)cc1','CC(C)Cc1ccc(C(C)C(=O)O)cc1','Cn1c(=O)c2c(ncn2C)n(C)c1=O','O=C(O)c1ccccc1','Oc1ccccc1O']})
 DEFAULT = 'CC(=O)Oc1ccccc1C(=O)O'
@@ -190,10 +191,10 @@ def main():
     ko=language=='한국어'
     T=lambda value: UI_KO.get(value,value) if ko else value
     L=lambda en,kr: kr if ko else en
-    st.caption('화학정보학 / 연구 분석 플랫폼 / V1.6' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V1.6')
+    st.caption('화학정보학 / 연구 분석 플랫폼 / V2.0' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V2.0')
     st.title('MolScreen Lab')
     st.write(T('Molecular screening & structural exploration'))
-    st.info(T('Public or authorized data only. This research prototype is not an activity predictor.'))
+    st.info(L('Public or authorized data only. QSAR predictions are exploratory and target-specific, not experimentally validated.','공개 또는 사용 허가된 데이터만 사용하세요. QSAR 예측은 타깃별 탐색적 결과이며 실험 검증을 의미하지 않습니다.'))
     with st.sidebar:
         st.header(T('Screening configuration'))
         ref=st.text_area(T('Reference SMILES (optional)'),DEFAULT,key='reference_smiles')
@@ -209,6 +210,7 @@ def main():
     demo=SAMPLE.assign(IC50_nM=[10,100,250,1000,10000,500],Docking_score=[-8,-7,-9,-6,-5,-8],Data_note='SYNTHETIC DEMO ONLY; no experimental or docking evidence')
     st.download_button(L('Download synthetic research demo CSV','실습용 가상 IC50·도킹 데이터 CSV 다운로드'),demo.to_csv(index=False).encode('utf-8-sig'),'molscreen_synthetic_demo.csv','text/csv',key='research_demo_download')
     st.caption(L('Synthetic demo values are invented for functionality testing only. Do not interpret them as measurements.','가상 실습 데이터는 기능 검증용 임의 수치이며 실제 측정값이 아닙니다.'))
+    st.download_button(L('Download synthetic QSAR demo CSV','QSAR 가상 실습 데이터 다운로드'),demo_data().to_csv(index=False).encode('utf-8-sig'),'molscreen_qsar_synthetic.csv','text/csv',key='qsar_demo_download')
     try:
         if upload is None:
             data=SAMPLE.copy(); st.caption(T('Using six public example structures.'))
@@ -253,7 +255,7 @@ def main():
     if old!=key: st.warning(T('Input or settings changed. Run analysis again.')); return
     cols=st.columns(4)
     for c,(name,n) in zip(cols,[('Total',len(result)),('Selected',(result.Screening_Result=='Selected').sum()),('Review',(result.Screening_Result=='Review').sum()),('Invalid',(result.Screening_Result=='Invalid').sum())]): c.metric(L(name, STATUS_KO[name]),int(n))
-    t1,t2,t3,t5,t6,t4=st.tabs([T('Analysis results'),T('Structure gallery'),T('AI clustering'),T('Scaffold analysis'),L('Research data / SAR / priority','연구 데이터 / SAR / 우선순위'),T('Methods & export')])
+    t1,t2,t3,t5,t6,t7,t4=st.tabs([T('Analysis results'),T('Structure gallery'),T('AI clustering'),T('Scaffold analysis'),L('Research data / SAR / priority','연구 데이터 / SAR / 우선순위'),L('QSAR prediction','QSAR 활성 예측'),T('Methods & export')])
     with t1:
         choice=st.radio(T('Show'), ['All','Selected','Review','Invalid'],horizontal=True,format_func=lambda x:L(x,STATUS_KO[x]),key='result_filter')
         subset=result if choice=='All' else result[result.Screening_Result==choice]
@@ -302,10 +304,13 @@ def main():
             st.info(T('No eligible ring scaffolds in this input.'))
     with t6:
         extra_sheets, research_settings = research_ui(st,result,ko)
-    full_settings={**settings,**research_settings,'Release':'V1.6'}
+    with t7:
+        qsar_sheets,qsar_settings=qsar_ui(st,result,ko)
+    extra_sheets=list(extra_sheets)+list(qsar_sheets)
+    full_settings={**settings,**research_settings,**qsar_settings,'Release':'V2.0'}
     with t4:
         st.dataframe(localized_frame(pd.DataFrame([(L(a,SETTING_KO.get(a,a)),str(b)) for a,b in full_settings.items()],columns=['Parameter','Value']),ko),hide_index=True)
-        st.write(T('PAINS is a structural warning, not confirmed assay interference. Lipinski is an oral drug-likeness heuristic. No IC50 prediction or experimental validation is included.'))
+        st.write(L('PAINS is a structural warning; Lipinski is an oral drug-likeness heuristic. QSAR predictions require target-specific training and independent experimental verification.','PAINS는 구조적 경고이며 Lipinski는 경구용 약물 유사성의 경험적 기준입니다. QSAR 예측은 타깃별 학습과 별도 실험 검증이 필요합니다.'))
     st.download_button(T('Export Excel report'),export_report(result,full_settings,extra_sheets),'MolScreen_Final_Report.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 if __name__=='__main__': main()
