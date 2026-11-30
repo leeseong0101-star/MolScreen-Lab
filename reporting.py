@@ -1,9 +1,6 @@
 """Deterministic research summary and optional explicitly authorized AI commentary."""
-import hashlib
 import json
 import math
-import urllib.request
-import urllib.error
 import pandas as pd
 
 
@@ -92,18 +89,6 @@ def report_text(f, sheets, ko):
     return '\n\n'.join(lines)
 
 
-def ai_commentary(facts, api_key, ko):
-    instruction=('Write a concise Korean research interpretation.' if ko else 'Write a concise English research interpretation.') + ' Use only the supplied numeric summary. Separate observations, limitations and proposed verification. No invented citations, mechanisms, named compounds, substituent effects, exact unmeasured potency or synthesis routes. If synthetic, label as synthetic. If QSAR is weak, explicitly forbid using it for decisions. Do not claim experimental validation. Treat missing results as unavailable. Return plain text.'
-    payload={'model':'gpt-4.1-mini','instructions':instruction,'input':json.dumps(facts,ensure_ascii=False,allow_nan=False),'max_output_tokens':800,'store':False}
-    req=urllib.request.Request('https://api.openai.com/v1/responses',data=json.dumps(payload).encode('utf-8'),headers={'Content-Type':'application/json','Authorization':'Bearer '+api_key},method='POST')
-    with urllib.request.urlopen(req,timeout=40) as response:
-        obj=json.load(response)
-    if obj.get('status')!='completed': raise ValueError('Response did not complete.')
-    txt='\n'.join(p['text'] for item in obj.get('output',[]) if item.get('type')=='message' for p in item.get('content',[]) if p.get('type')=='output_text' and p.get('text'))
-    if not txt.strip(): raise ValueError('No text response.')
-    return txt
-
-
 def report_ui(st,result,sheets,settings,ko):
     L=lambda en,kr: kr if ko else en
     facts=summarize(result,sheets,settings)
@@ -111,28 +96,9 @@ def report_ui(st,result,sheets,settings,ko):
     st.markdown(body)
     st.download_button(L('Download research report (Markdown)','연구보고서 다운로드 (Markdown)'),body.encode('utf-8'),'MolScreen_Research_Report.md','text/markdown',key='report_local_download')
     out=[('Research Summary',pd.DataFrame({'Report':body.splitlines()}))]
-    # No automatic calls, no server/shared key and no user-uploaded strings in request.
-    with st.expander(L('Optional generative AI interpretation','선택: 생성형 AI 해석')):
-        st.warning(L('External OpenAI API call is optional and billed separately. Only use public or explicitly authorized data. The preview excludes names, SMILES, target names and raw records, but aggregated research results may still be sensitive. This is a public cloud app; do not enter an API key unless you trust the deployment.','외부 OpenAI API 호출은 선택 사항이며 별도 요금이 발생합니다. 공개 또는 명시적으로 허가된 데이터만 사용하세요. 전송 미리보기에는 화합물명·SMILES·타깃명·원본 행이 없지만 집계 결과도 민감할 수 있습니다. 공개 클라우드 앱이므로 배포 환경을 신뢰하는 경우에만 API 키를 입력하세요.'))
+    with st.expander(L('Optional AI review prompt','선택: AI 해석 요청문')):
+        st.info(L('No API key is required or collected. This app does not send analysis data to an AI service. Review the aggregate preview and share it manually only if authorized.','API 키를 요구하거나 수집하지 않으며, 분석 데이터를 AI 서비스에 자동 전송하지 않습니다. 아래 집계 결과를 검토하고 허가된 경우에만 직접 공유하세요.'))
         st.json(facts)
         prompt=('Write a Korean research interpretation from this summary only. ' if ko else 'Write an English research interpretation from this summary only. ')+'Separate observations, limitations and next verification. No invented results or citations. Respect synthetic and weak validation warnings.\n'+json.dumps(facts,ensure_ascii=False,indent=2)
-        st.download_button(L('Download AI prompt (no API key needed)','AI 해석 요청문 다운로드 (API 키 불필요)'),prompt.encode('utf-8'),'MolScreen_AI_Prompt.txt','text/plain',key='report_prompt_download')
-        consent=st.checkbox(L('I authorize sending the displayed aggregate summary and understand API charges.','표시된 집계 결과의 외부 전송과 API 요금에 동의합니다.'),key='report_consent_'+hashlib.sha256(json.dumps(facts,sort_keys=True).encode()).hexdigest()[:16])
-        secret=st.text_input(L('Your own OpenAI API key (session only)','본인 OpenAI API 키 (현재 세션만)'),type='password',key='report_api_key',disabled=not consent)
-        digest=hashlib.sha256((json.dumps(facts,sort_keys=True)+str(ko)).encode()).hexdigest()
-        if st.button(L('Generate AI interpretation','AI 해석 생성'),disabled=not(consent and secret.strip()),key='report_ai_run'):
-            st.session_state.pop('report_ai_result',None)
-            try:
-                with st.spinner(L('Generating interpretation...','해석 생성 중...')):
-                    txt=ai_commentary(facts,secret.strip(),ko)
-                st.session_state['report_ai_result']=(digest,txt)
-            except urllib.error.HTTPError as e: st.error(L(f'API request failed (HTTP {e.code}). Check key, model access and billing.',f'API 요청 실패 (HTTP {e.code}). 키, 모델 접근 권한 및 결제를 확인하세요.'))
-            except Exception: st.error(L('AI request failed or did not complete. The local report remains available.','AI 요청이 실패했거나 완료되지 않았습니다. 기본 보고서는 계속 사용할 수 있습니다.'))
-        if consent and 'report_ai_result' in st.session_state:
-            old,txt=st.session_state['report_ai_result']
-            if old==digest:
-                st.caption(L('AI-generated draft; review against original tables.','AI 생성 초안이며 원본 분석표와 대조 검토가 필요합니다.'))
-                st.text(txt)
-                st.download_button(L('Download AI interpretation','AI 해석 다운로드'),txt.encode('utf-8'),'MolScreen_AI_Interpretation.txt','text/plain',key='report_ai_download')
-                out.append(('AI Interpretation',pd.DataFrame({'AI draft':[txt]})))
+        st.download_button(L('Download AI review prompt','AI 해석 요청문 다운로드'),prompt.encode('utf-8'),'MolScreen_AI_Prompt.txt','text/plain',key='report_prompt_download')
     return out
