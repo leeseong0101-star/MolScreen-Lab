@@ -52,13 +52,13 @@ def prioritize(x, weights):
     return y.sort_values(['Priority_rank','Row_ID'],na_position='last')
 
 
-def research_ui(st,result,ko):
+def research_ui(st,result,ko,input_columns=None):
     L=lambda en,kr: kr if ko else en
     extras=[]; config={}
     import hashlib
     dataset_key=hashlib.sha256(pd.util.hash_pandas_object(result,index=True).values.tobytes()).hexdigest()[:20]
     st.caption(L('Use one target and comparable assay / docking protocol. Values with <, >, units in cells or nonnumeric text are not used.','동일 타깃 및 비교 가능한 실험·도킹 조건만 사용하세요. 부등호, 셀 내 단위, 비수치 값은 분석에서 제외됩니다.'))
-    options=[None]+[c for c in result.columns if c not in {'Row_ID','Compound','SMILES','Canonical_SMILES','Scaffold_ID','Screening_Result','Tanimoto_Similarity'}]
+    options=[None]+[c for c in (input_columns if input_columns is not None else result.columns) if c in result.columns and c not in {'Row_ID','Compound','SMILES','Canonical_SMILES','Scaffold_ID','Screening_Result','Tanimoto_Similarity'}]
     def guess(names):
         for c in options[1:]:
             if ''.join(ch for ch in str(c).lower() if ch.isalnum()) in names: return options.index(c)
