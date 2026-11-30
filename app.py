@@ -10,6 +10,7 @@ from sklearn.decomposition import PCA
 import sklearn
 from research import research_ui
 from qsar import qsar_ui, demo_data
+from reporting import report_ui
 
 SAMPLE = pd.DataFrame({'Compound':['Aspirin','Paracetamol','Ibuprofen','Caffeine','Benzoic acid','Catechol'], 'SMILES':['CC(=O)Oc1ccccc1C(=O)O','CC(=O)Nc1ccc(O)cc1','CC(C)Cc1ccc(C(C)C(=O)O)cc1','Cn1c(=O)c2c(ncn2C)n(C)c1=O','O=C(O)c1ccccc1','Oc1ccccc1O']})
 DEFAULT = 'CC(=O)Oc1ccccc1C(=O)O'
@@ -191,7 +192,7 @@ def main():
     ko=language=='한국어'
     T=lambda value: UI_KO.get(value,value) if ko else value
     L=lambda en,kr: kr if ko else en
-    st.caption('화학정보학 / 연구 분석 플랫폼 / V2.0' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V2.0')
+    st.caption('화학정보학 / 연구 분석 플랫폼 / V2.1' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V2.1')
     st.title('MolScreen Lab')
     st.write(T('Molecular screening & structural exploration'))
     st.info(L('Public or authorized data only. QSAR predictions are exploratory and target-specific, not experimentally validated.','공개 또는 사용 허가된 데이터만 사용하세요. QSAR 예측은 타깃별 탐색적 결과이며 실험 검증을 의미하지 않습니다.'))
@@ -255,7 +256,7 @@ def main():
     if old!=key: st.warning(T('Input or settings changed. Run analysis again.')); return
     cols=st.columns(4)
     for c,(name,n) in zip(cols,[('Total',len(result)),('Selected',(result.Screening_Result=='Selected').sum()),('Review',(result.Screening_Result=='Review').sum()),('Invalid',(result.Screening_Result=='Invalid').sum())]): c.metric(L(name, STATUS_KO[name]),int(n))
-    t1,t2,t3,t5,t6,t7,t4=st.tabs([T('Analysis results'),T('Structure gallery'),T('AI clustering'),T('Scaffold analysis'),L('Research data / SAR / priority','연구 데이터 / SAR / 우선순위'),L('QSAR prediction','QSAR 활성 예측'),T('Methods & export')])
+    t1,t2,t3,t5,t6,t7,t8,t4=st.tabs([T('Analysis results'),T('Structure gallery'),T('AI clustering'),T('Scaffold analysis'),L('Research data / SAR / priority','연구 데이터 / SAR / 우선순위'),L('QSAR prediction','QSAR 활성 예측'),L('Research report / AI','연구보고서 / AI 해석'),T('Methods & export')])
     with t1:
         choice=st.radio(T('Show'), ['All','Selected','Review','Invalid'],horizontal=True,format_func=lambda x:L(x,STATUS_KO[x]),key='result_filter')
         subset=result if choice=='All' else result[result.Screening_Result==choice]
@@ -307,7 +308,11 @@ def main():
     with t7:
         qsar_sheets,qsar_settings=qsar_ui(st,result,ko)
     extra_sheets=list(extra_sheets)+list(qsar_sheets)
-    full_settings={**settings,**research_settings,**qsar_settings,'Release':'V2.0'}
+    full_settings={**settings,**research_settings,**qsar_settings,'Release':'V2.1'}
+    with t8:
+        report_sheets=report_ui(st,result,extra_sheets,full_settings,ko)
+    extra_sheets=list(extra_sheets)+list(report_sheets)
+    full_settings['Report method']='Deterministic summary; optional explicitly authorized aggregate-only AI draft'
     with t4:
         st.dataframe(localized_frame(pd.DataFrame([(L(a,SETTING_KO.get(a,a)),str(b)) for a,b in full_settings.items()],columns=['Parameter','Value']),ko),hide_index=True)
         st.write(L('PAINS is a structural warning; Lipinski is an oral drug-likeness heuristic. QSAR predictions require target-specific training and independent experimental verification.','PAINS는 구조적 경고이며 Lipinski는 경구용 약물 유사성의 경험적 기준입니다. QSAR 예측은 타깃별 학습과 별도 실험 검증이 필요합니다.'))
