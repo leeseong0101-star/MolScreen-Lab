@@ -8,6 +8,7 @@ from rdkit.Chem.FilterCatalog import FilterCatalog, FilterCatalogParams
 from sklearn.cluster import KMeans
 from sklearn.decomposition import PCA
 import sklearn
+from research import research_ui
 
 SAMPLE = pd.DataFrame({'Compound':['Aspirin','Paracetamol','Ibuprofen','Caffeine','Benzoic acid','Catechol'], 'SMILES':['CC(=O)Oc1ccccc1C(=O)O','CC(=O)Nc1ccc(O)cc1','CC(C)Cc1ccc(C(C)C(=O)O)cc1','Cn1c(=O)c2c(ncn2C)n(C)c1=O','O=C(O)c1ccccc1','Oc1ccccc1O']})
 DEFAULT = 'CC(=O)Oc1ccccc1C(=O)O'
@@ -143,13 +144,13 @@ def analyze(data, reference=DEFAULT, max_lip=1, exclude_pains=True, max_tpsa=Non
     settings={'Reference SMILES':reference,'Max Lipinski violations':max_lip,'Exclude PAINS alerts':exclude_pains,'Max TPSA':max_tpsa,'Min similarity':min_sim,'Requested clusters':k,'Actual clusters':actual_k,'PCA explained variance':variance,'Fingerprint':'Morgan radius 2 / 2048 bits','Clustering':'K-means / Euclidean / seed 42','Scaffold method':'Bemis–Murcko / atom and bond types retained / stereochemistry ignored / single organic ring-containing structures only','Scaffold IDs':'Ranked by input row count, then canonical scaffold SMILES; IDs are dataset-specific','RDKit version':rdBase.rdkitVersion,'scikit-learn version':sklearn.__version__}
     return result,settings
 
-def export_report(result,settings):
+def export_report(result,settings,extra_sheets=()):
     b=BytesIO()
     # Protect spreadsheet text from being interpreted as a formula.
     def safe(df):
         return df.map(lambda v: "'"+v if isinstance(v,str) and v.startswith(('=','+','-','@','\t','\r')) else v)
     with pd.ExcelWriter(b,engine='openpyxl') as w:
-        for name,frame in [('All Compounds',result),('Selected Candidates',result[result.Screening_Result=='Selected']),('Review Required',result[result.Screening_Result!='Selected']),('Scaffold Summary',scaffold_summary(result)),('Screening Settings',pd.DataFrame(list(settings.items()),columns=['Parameter','Value']))]:
+        for name,frame in [('All Compounds',result),('Selected Candidates',result[result.Screening_Result=='Selected']),('Review Required',result[result.Screening_Result!='Selected']),('Scaffold Summary',scaffold_summary(result)),('Screening Settings',pd.DataFrame(list(settings.items()),columns=['Parameter','Value']))]+list(extra_sheets):
             safe(frame).to_excel(w,sheet_name=name,index=False)
             w.sheets[name].freeze_panes='A2'; w.sheets[name].auto_filter.ref=w.sheets[name].dimensions
     return b.getvalue()
@@ -189,7 +190,7 @@ def main():
     ko=language=='한국어'
     T=lambda value: UI_KO.get(value,value) if ko else value
     L=lambda en,kr: kr if ko else en
-    st.caption('화학정보학 / 연구 분석 플랫폼 / V1.3' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V1.3')
+    st.caption('화학정보학 / 연구 분석 플랫폼 / V1.6' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V1.6')
     st.title('MolScreen Lab')
     st.write(T('Molecular screening & structural exploration'))
     st.info(T('Public or authorized data only. This research prototype is not an activity predictor.'))
@@ -205,6 +206,9 @@ def main():
         k=st.slider(T('Requested clusters'),2,10,3,key='cluster_count')
     upload=st.file_uploader(T('Upload compound library (Excel or CSV)'),type=['xlsx','csv'],key='library_upload')
     st.download_button(T('Download sample CSV'),SAMPLE.to_csv(index=False).encode(),'molscreen_sample.csv','text/csv')
+    demo=SAMPLE.assign(IC50_nM=[10,100,250,1000,10000,500],Docking_score=[-8,-7,-9,-6,-5,-8],Data_note='SYNTHETIC DEMO ONLY; no experimental or docking evidence')
+    st.download_button(L('Download synthetic research demo CSV','실습용 가상 IC50·도킹 데이터 CSV 다운로드'),demo.to_csv(index=False).encode('utf-8-sig'),'molscreen_synthetic_demo.csv','text/csv',key='research_demo_download')
+    st.caption(L('Synthetic demo values are invented for functionality testing only. Do not interpret them as measurements.','가상 실습 데이터는 기능 검증용 임의 수치이며 실제 측정값이 아닙니다.'))
     try:
         if upload is None:
             data=SAMPLE.copy(); st.caption(T('Using six public example structures.'))
@@ -249,7 +253,7 @@ def main():
     if old!=key: st.warning(T('Input or settings changed. Run analysis again.')); return
     cols=st.columns(4)
     for c,(name,n) in zip(cols,[('Total',len(result)),('Selected',(result.Screening_Result=='Selected').sum()),('Review',(result.Screening_Result=='Review').sum()),('Invalid',(result.Screening_Result=='Invalid').sum())]): c.metric(L(name, STATUS_KO[name]),int(n))
-    t1,t2,t3,t5,t4=st.tabs([T('Analysis results'),T('Structure gallery'),T('AI clustering'),T('Scaffold analysis'),T('Methods & export')])
+    t1,t2,t3,t5,t6,t4=st.tabs([T('Analysis results'),T('Structure gallery'),T('AI clustering'),T('Scaffold analysis'),L('Research data / SAR / priority','연구 데이터 / SAR / 우선순위'),T('Methods & export')])
     with t1:
         choice=st.radio(T('Show'), ['All','Selected','Review','Invalid'],horizontal=True,format_func=lambda x:L(x,STATUS_KO[x]),key='result_filter')
         subset=result if choice=='All' else result[result.Screening_Result==choice]
@@ -296,9 +300,12 @@ def main():
             st.caption(T('Up to 12 member structures. Counts include duplicate input rows; unique structures are listed separately. Scaffold membership is not evidence of shared activity.'))
         else:
             st.info(T('No eligible ring scaffolds in this input.'))
+    with t6:
+        extra_sheets, research_settings = research_ui(st,result,ko)
+    full_settings={**settings,**research_settings,'Release':'V1.6'}
     with t4:
-        st.dataframe(localized_frame(pd.DataFrame([(L(a,SETTING_KO.get(a,a)),str(b)) for a,b in settings.items()],columns=['Parameter','Value']),ko),hide_index=True)
+        st.dataframe(localized_frame(pd.DataFrame([(L(a,SETTING_KO.get(a,a)),str(b)) for a,b in full_settings.items()],columns=['Parameter','Value']),ko),hide_index=True)
         st.write(T('PAINS is a structural warning, not confirmed assay interference. Lipinski is an oral drug-likeness heuristic. No IC50 prediction or experimental validation is included.'))
-    st.download_button(T('Export Excel report'),export_report(result,settings),'MolScreen_Final_Report.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    st.download_button(T('Export Excel report'),export_report(result,full_settings,extra_sheets),'MolScreen_Final_Report.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 if __name__=='__main__': main()
