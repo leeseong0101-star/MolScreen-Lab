@@ -11,6 +11,7 @@ import sklearn
 from research import research_ui
 from qsar import qsar_ui, demo_data
 from reporting import report_ui
+from process_lab import process_ui
 
 SAMPLE = pd.DataFrame({'Compound':['Aspirin','Paracetamol','Ibuprofen','Caffeine','Benzoic acid','Catechol'], 'SMILES':['CC(=O)Oc1ccccc1C(=O)O','CC(=O)Nc1ccc(O)cc1','CC(C)Cc1ccc(C(C)C(=O)O)cc1','Cn1c(=O)c2c(ncn2C)n(C)c1=O','O=C(O)c1ccccc1','Oc1ccccc1O']})
 DEFAULT = 'CC(=O)Oc1ccccc1C(=O)O'
@@ -192,8 +193,12 @@ def main():
     ko=language=='한국어'
     T=lambda value: UI_KO.get(value,value) if ko else value
     L=lambda en,kr: kr if ko else en
-    st.caption('화학정보학 / 연구 분석 플랫폼 / V2.1' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V2.1')
+    st.caption('화학정보학 / 연구 분석 플랫폼 / V3.0' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V3.0')
     st.title('MolScreen Lab')
+    workspace=st.sidebar.radio(L('Workspace','연구 메뉴'),['Molecular screening','Process development'],format_func=lambda v:L(v,{'Molecular screening':'신약·화합물 분석','Process development':'합성공정 개발'}[v]),key='workspace_v3')
+    if workspace=='Process development':
+        process_ui(st,ko)
+        return
     st.write(T('Molecular screening & structural exploration'))
     st.info(L('Public or authorized data only. QSAR predictions are exploratory and target-specific, not experimentally validated.','공개 또는 사용 허가된 데이터만 사용하세요. QSAR 예측은 타깃별 탐색적 결과이며 실험 검증을 의미하지 않습니다.'))
     with st.sidebar:
@@ -308,7 +313,7 @@ def main():
     with t7:
         qsar_sheets,qsar_settings=qsar_ui(st,result,ko)
     extra_sheets=list(extra_sheets)+list(qsar_sheets)
-    full_settings={**settings,**research_settings,**qsar_settings,'Release':'V2.1'}
+    full_settings={**settings,**research_settings,**qsar_settings,'Release':'V3.0'}
     with t8:
         report_sheets=report_ui(st,result,extra_sheets,full_settings,ko)
     extra_sheets=list(extra_sheets)+list(report_sheets)
