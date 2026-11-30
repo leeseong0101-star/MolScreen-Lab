@@ -77,13 +77,14 @@ def demo_data():
     return pd.DataFrame(rows).assign(QSAR_Demo='SYNTHETIC; invented labels, not experimental evidence')
 
 
-def qsar_ui(st,result,ko):
+def qsar_ui(st,result,ko,input_columns=None):
     L=lambda en,kr: kr if ko else en
     if 'QSAR_Demo' in result and result['QSAR_Demo'].astype(str).str.contains('SYNTHETIC',case=False).any():
         st.warning(L('Synthetic demo only: no biological target or experimental validity.','가상 실습 데이터: 실제 타깃이나 실험적 유효성이 없습니다.'))
     st.caption(L('Train on one target and comparable exact IC50 measurements. Keep unmeasured IC50 cells blank in the same file. No pretrained universal model.','동일 타깃·비교 가능한 정확한 실측 IC50으로 학습합니다. 같은 파일의 미측정 화합물은 IC50 셀을 비워 두세요. 범용 사전학습 모델은 없습니다.'))
-    options=[None]+[c for c in result.columns if 'ic50' in str(c).lower()]
-    other=[c for c in result.columns if c not in options and c not in {'SMILES','Canonical_SMILES','Compound'}]
+    source=[c for c in (input_columns if input_columns is not None else result.columns) if c in result.columns and c not in {'SMILES','Canonical_SMILES','Compound'}]
+    options=[None]+[c for c in source if 'ic50' in str(c).lower()]
+    other=[c for c in source if c not in options]
     options+=other
     guess=next((i for i,c in enumerate(options) if c is not None and ''.join(ch for ch in str(c).lower() if ch.isalnum()) in {'ic50','ic50nm','ic50um','ic50μm','ic50pm','ic50mm','ic50m','실험ic50'}),0)
     col=st.selectbox(L('Measured IC50 column','실측 IC50 열'),options,index=guess,format_func=lambda c:c if c is not None else L('Select column','열 선택'),key='qsar_column')
