@@ -55,6 +55,8 @@ def prioritize(x, weights):
 def research_ui(st,result,ko):
     L=lambda en,kr: kr if ko else en
     extras=[]; config={}
+    import hashlib
+    dataset_key=hashlib.sha256(pd.util.hash_pandas_object(result,index=True).values.tobytes()).hexdigest()[:20]
     st.caption(L('Use one target and comparable assay / docking protocol. Values with <, >, units in cells or nonnumeric text are not used.','동일 타깃 및 비교 가능한 실험·도킹 조건만 사용하세요. 부등호, 셀 내 단위, 비수치 값은 분석에서 제외됩니다.'))
     options=[None]+[c for c in result.columns if c not in {'Row_ID','Compound','SMILES','Canonical_SMILES','Scaffold_ID','Screening_Result','Tanimoto_Similarity'}]
     def guess(names):
@@ -70,8 +72,8 @@ def research_ui(st,result,ko):
     unit=st.selectbox(L('IC50 unit (all rows; verify)','IC50 단위 (전체 행, 확인 필수)'),list(UNITS),index=list(UNITS).index(unit_guess),key=f'research_unit_{a}')
     d=st.selectbox(L('Docking score column','Docking score 열'),options,index=guess({'dockingscore','dockscore','glidescore','glidegscore','도킹점수'}),format_func=fmt,key='research_dock')
     if a is not None and a==d: st.warning(L('Select different columns.','서로 다른 열을 선택하세요.')); return extras,config
-    assay=st.checkbox(L('IC50 values are exact, same target and comparable assay conditions','IC50은 정확한 수치이며 동일 타깃·비교 가능한 실험 조건입니다'),key=f'research_assay_ok_{a}_{unit}',disabled=a is None)
-    dock=st.checkbox(L('Docking scores use one comparable protocol; lower is better','Docking score는 동일한 비교 가능 프로토콜이며 낮을수록 우수합니다'),key=f'research_dock_ok_{d}',disabled=d is None)
+    assay=st.checkbox(L('IC50 values are exact, same target and comparable assay conditions','IC50은 정확한 수치이며 동일 타깃·비교 가능한 실험 조건입니다'),key=f'research_assay_ok_{dataset_key}_{a}_{unit}',disabled=a is None)
+    dock=st.checkbox(L('Docking scores use one comparable protocol; lower is better','Docking score는 동일한 비교 가능 프로토콜이며 낮을수록 우수합니다'),key=f'research_dock_ok_{dataset_key}_{d}',disabled=d is None)
     x=integrate(result,a,unit,d); config.update({'IC50 source column':a,'IC50 unit':unit,'Comparable IC50 confirmed':bool(a and assay),'Docking source column':d,'Comparable docking confirmed':bool(d and dock)})
     extras.append(('Activity Docking',x))
     tabs=st.tabs([L('Experimental data','실험 데이터'),L('SAR / Activity Cliff','SAR / 활성 절벽'),L('Follow-up priorities','후속 연구 우선순위')])
