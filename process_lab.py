@@ -126,6 +126,8 @@ def process_ui(st,ko):
     st.dataframe(x,hide_index=True)
     valid=x[x.Usable]
     if valid.empty: st.warning(L('No valid reaction records. Review data issues.','유효한 실험 행이 없습니다. 오류 항목을 검토하세요.')); return
+    import hashlib
+    dataset_key=hashlib.sha256(pd.util.hash_pandas_object(x,index=True).values.tobytes()).hexdigest()[:20]
     groups=valid[['Reaction_ID','Yield_basis']].drop_duplicates().itertuples(index=False,name=None)
     choices=list(groups)
     reaction,basis=st.selectbox(L('Comparable reaction / endpoint','비교할 반응 / 수율 기준'),choices,format_func=lambda v:f'{v[0]} | {v[1]}',key='process_group')
@@ -146,7 +148,7 @@ def process_ui(st,ko):
         tables.extend([('Condition summary',desc),('Matched conditions',matched)])
     with tabs[1]:
         st.caption(L('Recovery is supplied target recovery, not crude mass ratio. Purity methods and recovery denominators must be comparable.','회수율은 입력한 목적물 회수율이며 조제품 질량비가 아닙니다. 순도 측정법과 회수율 분모가 비교 가능해야 합니다.'))
-        pur_ok=st.checkbox(L('Confirm comparable purity methods and recovery denominators','순도 측정법·회수율 산정 기준의 비교 가능성 확인'),key='process_pur_confirm_'+str(reaction)+'_'+str(basis))
+        pur_ok=st.checkbox(L('Confirm comparable purity methods and recovery denominators','순도 측정법·회수율 산정 기준의 비교 가능성 확인'),key='process_pur_confirm_'+dataset_key+'_'+str(reaction)+'_'+str(basis))
         pur=pd.DataFrame()
         if pur_ok:
             pur=group_stats(g,'Purification','Purity_pct').merge(group_stats(g,'Purification','Recovery_pct'),on='Purification',how='outer',suffixes=('_purity','_recovery'))
@@ -163,6 +165,14 @@ def process_ui(st,ko):
         flagged['Review_reason']=flagged.apply(lambda r:'; '.join(([ 'Incomplete conditions' ] if not r.Condition_complete else [])+(['Missing purity'] if pd.isna(r.Purity_pct) else (['Below user purity threshold'] if r.Purity_pct<threshold else []))+(['Missing recovery'] if pd.isna(r.Recovery_pct) else [])),axis=1)
         st.dataframe(flagged,hide_index=True)
         summary={'rows':len(g),'mean_endpoint_pct':round(float(g.Yield_pct.mean()),3),'yield_basis':basis,'incomplete_condition_rows':int((~g.Condition_complete).sum()),'matched_groups':int(matched.Match_ID.nunique()),'scale_comparisons':len(pairs),'purity_review_threshold_pct':threshold,'review_rows':int(flagged.Review_reason.ne('').sum()),'synthetic':bool(synthetic)}
+        if not matched.empty:
+            spans=matched.groupby('Match_ID')['Mean_pct'].agg(['min','max'])
+            summary['largest_matched_mean_difference_pp']=round(float((spans['max']-spans['min']).max()),3)
+        if not pairs.empty:
+            summary['scale_delta_min_pp']=round(float(pairs.Delta_yield_pp.min()),3)
+            summary['scale_delta_max_pp']=round(float(pairs.Delta_yield_pp.max()),3)
+        summary['factor_compared']=factor
+        summary['purification_comparability_confirmed']=bool(pur_ok)
         import json
         report=L('# Process development summary\n\n','# 합성공정 개발 분석보고서\n\n')+L('Descriptive observations only.','관측 데이터의 기술적 요약입니다.')+'\n\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n\n'+L('Next: verify data comparability and replication; review isolation/purity methods, impurities, process safety, thermal and mixing risks before scale changes. Do not infer causality or an approved operating range.','후속 검토: 데이터 비교 가능성 및 반복 실험, 분리·순도 측정법, 불순물, 공정 안전성, 열 및 혼합 위험을 확인하세요. 인과관계 또는 승인된 운전 범위를 추정하지 않습니다.')
         st.text(report)
