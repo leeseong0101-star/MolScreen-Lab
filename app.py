@@ -14,8 +14,8 @@ DEFAULT = 'CC(=O)Oc1ccccc1C(=O)O'
 
 
 # Flexible input mapping for ACS exports and ordinary compound libraries.
-NAME_ALIASES = ('compound','compoundname','caindexname','name','compoundid','id','casregistrynumber','casnumber')
-SMILES_ALIASES = ('smiles','canonicalsmiles','isomericsmiles','smilesstring','structuresmiles')
+NAME_ALIASES = ('compound','compoundname','caindexname','name','compoundid','id','casregistrynumber','casnumber','화합물','화합물명','화합물이름','화합물id','물질명','물질번호','화합물번호','이름','cas번호')
+SMILES_ALIASES = ('smiles','canonicalsmiles','isomericsmiles','smilesstring','structuresmiles','스마일스','구조smiles','화학구조smiles','표준smiles')
 
 def normalize_header(value):
     return ''.join(c for c in str(value).casefold() if c.isalnum())
@@ -154,83 +154,114 @@ def export_report(result,settings):
             w.sheets[name].freeze_panes='A2'; w.sheets[name].auto_filter.ref=w.sheets[name].dimensions
     return b.getvalue()
 
+
+UI_KO = {'CHEMINFORMATICS / RESEARCH WORKSPACE / V1.2': '화학정보학 / 연구 분석 플랫폼 / V1.3', 'Molecular screening & structural exploration': '화합물 스크리닝 및 구조 분석', 'Public or authorized data only. This research prototype is not an activity predictor.': '공개 또는 사용 허가된 데이터만 사용하세요. 이 연구용 프로토타입은 약효 예측 모델이 아닙니다.', 'Screening configuration': '스크리닝 설정', 'Reference SMILES (optional)': '기준 화합물 SMILES (선택 사항)', 'Maximum Lipinski violations': 'Lipinski 최대 위반 수', 'Exclude PAINS alerts from selected list': 'PAINS 경고 화합물을 선별 목록에서 제외', 'Apply TPSA limit': 'TPSA 상한 적용', 'Maximum TPSA (Å²)': '최대 TPSA (Å²)', 'Apply similarity cutoff': '구조 유사도 하한 적용', 'Minimum Tanimoto similarity': '최소 Tanimoto 유사도', 'Requested clusters': '군집 수', 'Upload compound library (Excel or CSV)': '화합물 파일 업로드 (Excel 또는 CSV)', 'Download sample CSV': '예제 CSV 다운로드', 'Using six public example structures.': '공개 예제 화합물 6종을 사용 중입니다.', 'Excel sheet': 'Excel 시트', 'Header row (Excel row number)': '열 제목 행 (Excel 행 번호)', 'SMILES column': 'SMILES 열', 'Select a column': '열을 선택하세요', 'Compound name column': '화합물 이름 열', 'Generate compound IDs': '화합물 ID 자동 생성', 'Select the column containing SMILES.': 'SMILES가 포함된 열을 선택하세요.', 'Run analysis': '분석 실행', 'Calculating molecular descriptors and fingerprints...': '분자 물성과 Fingerprint를 계산하고 있습니다...', 'Input or settings changed. Run analysis again.': '입력 또는 설정이 변경되었습니다. 분석을 다시 실행하세요.', 'Analysis results': '분석 결과', 'Structure gallery': '화학구조 보기', 'AI clustering': 'AI 군집화', 'Scaffold analysis': '골격 분석', 'Methods & export': '분석 방법 및 내보내기', 'Show': '표시 범위', 'Selection means matching configured rules, not proven activity or safety.': '선별은 설정된 조건을 충족한다는 뜻이며 약효나 안전성을 보장하지 않습니다.', 'No valid structures.': '유효한 화학구조가 없습니다.', 'Up to 12 valid compounds, ranked by similarity if a reference is supplied.': '유효 화합물 최대 12개를 표시합니다. 기준 화합물이 있으면 유사도 순으로 정렬합니다.', 'At least two distinct fingerprints are needed for PCA.': 'PCA에는 서로 다른 Fingerprint가 최소 2개 필요합니다.', 'K-means uses Euclidean distance, not Tanimoto distance. Cluster IDs do not represent activity or rank.': 'K-means는 Tanimoto가 아닌 유클리드 거리를 사용합니다. 군집 번호는 활성이나 순위를 뜻하지 않습니다.', 'Unique scaffolds': '고유 골격 수', 'Assigned compounds': '골격 분류 완료', 'Unassigned rows': '미분류 행', 'Bemis–Murcko cores retain rings and linkers; most terminal side chains are removed. Stereochemistry is ignored for grouping. No-ring, mixture, metal and invalid structures are not grouped into a common scaffold.': 'Bemis–Murcko 골격은 고리와 연결부를 유지하고 대부분의 말단 치환기를 제거합니다. 분류 시 입체화학은 고려하지 않으며, 비고리형·혼합물·금속·잘못된 구조는 공통 골격으로 분류하지 않습니다.', 'Inspect scaffold': '골격 선택', 'Up to 12 member structures. Counts include duplicate input rows; unique structures are listed separately. Scaffold membership is not evidence of shared activity.': '소속 구조는 최대 12개를 표시합니다. 개수에는 중복 행이 포함되며 고유 구조 수는 별도로 표시합니다. 같은 골격이 동일 활성을 의미하지는 않습니다.', 'No eligible ring scaffolds in this input.': '분류 가능한 고리 골격이 없습니다.', 'PAINS is a structural warning, not confirmed assay interference. Lipinski is an oral drug-likeness heuristic. No IC50 prediction or experimental validation is included.': 'PAINS는 구조적 경고이며 실험 간섭을 확정하지 않습니다. Lipinski는 경구용 약물 유사성의 경험적 기준입니다. IC50 예측이나 실험 검증 기능은 포함하지 않습니다.', 'Export Excel report': 'Excel 보고서 다운로드', 'The file or sheet is empty.': '파일 또는 시트가 비어 있습니다.', 'Header row is outside the file.': '제목 행이 파일 범위를 벗어났습니다.', 'Choose different name and SMILES columns.': '화합물 이름 열과 SMILES 열은 서로 달라야 합니다.', 'Required columns: Compound, SMILES': '필수 열: Compound, SMILES', 'Upload 1–2,000 rows.': '1~2,000개 행을 업로드하세요.', 'Invalid reference SMILES.': '기준 화합물 SMILES가 잘못되었습니다.', 'Similarity filter requires a reference.': '유사도 필터를 사용하려면 기준 화합물이 필요합니다.'}
+STATUS_KO = {'Total': '전체', 'Selected': '선별', 'Review': '추가 검토', 'Invalid': '입력 오류', 'All': '전체', 'Assigned': '분류 완료', 'Invalid SMILES': '잘못된 SMILES', 'Outside scaffold scope': '골격 분석 범위 외', 'Acyclic (no ring scaffold)': '비고리형 (고리 없음)', 'No scaffold': '골격 없음', 'Scaffold extraction failed': '골격 추출 실패'}
+COLUMN_KO = {'Compound': '화합물', 'SMILES': 'SMILES', 'Canonical_SMILES': '표준 SMILES', 'MW': '분자량 (MW)', 'LogP': 'LogP', 'TPSA': 'TPSA (Å²)', 'HBD': '수소결합 주개 (HBD)', 'HBA': '수소결합 받개 (HBA)', 'Rotatable_Bonds': '회전 가능 결합 수', 'Lipinski_Violations': 'Lipinski 위반 수', 'Violation_Details': '위반 항목', 'PAINS_Count': 'PAINS 경고 수', 'PAINS_Pattern': 'PAINS 패턴', 'Tanimoto_Similarity': 'Tanimoto 유사도', 'Cluster': '군집', 'Screening_Result': '선별 결과', 'Selection_Reason': '선별 근거', 'Similarity_Rank': '유사도 순위', 'Row_ID': '입력 행 ID', 'Scaffold_SMILES': '골격 SMILES', 'Scaffold_Status': '골격 분석 상태', 'Scaffold_ID': '골격 ID', 'Scaffold_Size': '골격 소속 화합물 수', 'Compound_Count': '화합물 수', 'Unique_Structures': '고유 구조 수', 'Selected_Count': '선별 수', 'Review_Count': '추가 검토 수', 'Status': '상태', 'Rows': '행 수', 'Parameter': '분석 설정', 'Value': '값'}
+REASON_KO = {'Invalid or empty SMILES': '잘못되었거나 비어 있는 SMILES', 'No carbon: outside organic drug-likeness scope': '탄소 없음: 유기 저분자 약물 유사성 평가 범위 외', 'Multiple fragments: review salt or mixture': '여러 분자 조각: 염 또는 혼합물 검토', 'Metal-containing structure: review descriptor applicability': '금속 포함 구조: 물성 계산 적용 가능성 검토', 'Lipinski violations': 'Lipinski 기준 위반', 'PAINS alert': 'PAINS 경고', 'High TPSA': 'TPSA 상한 초과', 'Low similarity': '유사도 하한 미달', 'Meets configured criteria': '설정된 선별 기준 충족'}
+SETTING_KO = {'Reference SMILES': '기준 SMILES', 'Max Lipinski violations': 'Lipinski 최대 위반 수', 'Exclude PAINS alerts': 'PAINS 경고 제외', 'Max TPSA': 'TPSA 상한', 'Min similarity': '유사도 하한', 'Requested clusters': '요청 군집 수', 'Actual clusters': '실제 군집 수', 'PCA explained variance': 'PCA 설명 분산 비율', 'Fingerprint': '분자 Fingerprint', 'Clustering': '군집화 방법', 'Scaffold method': '골격 분석 방법', 'Scaffold IDs': '골격 ID 부여 기준', 'RDKit version': 'RDKit 버전', 'scikit-learn version': 'scikit-learn 버전'}
+
+def localized_frame(frame,ko):
+    if not ko: return frame
+    out=frame.copy()
+    for col in ('Screening_Result','Scaffold_Status','Status'):
+        if col in out: out[col]=out[col].map(lambda v: STATUS_KO.get(v,v))
+    if 'Selection_Reason' in out:
+        out['Selection_Reason']=out['Selection_Reason'].map(lambda v: '; '.join(REASON_KO.get(x,x) for x in v.split('; ')) if isinstance(v,str) else v)
+    if 'Violation_Details' in out: out['Violation_Details']=out['Violation_Details'].replace({'None':'없음'})
+    # Avoid duplicate display headings if source columns already use Korean.
+    used=set(out.columns)
+    rename={}
+    for col in out.columns:
+        new=COLUMN_KO.get(col,col)
+        if new!=col:
+            if new in used: new=f'{new} ({col})'
+            while new in used: new+='*'
+            used.add(new); rename[col]=new
+    return out.rename(columns=rename)
+
 def main():
     import streamlit as st
     import matplotlib.pyplot as plt
     st.set_page_config(page_title='MolScreen Lab',layout='wide')
     st.markdown('''<style>.stButton button,.stDownloadButton button{border-radius:3px} h1,h2,h3{letter-spacing:-.025em} [data-testid="stMetric"]{border-top:2px solid #345e60;padding-top:8px}</style>''',unsafe_allow_html=True)
-    st.caption('CHEMINFORMATICS / RESEARCH WORKSPACE / V1.2')
+    language=st.sidebar.radio('Language / 언어',['한국어','English'],horizontal=True,key='ui_language')
+    ko=language=='한국어'
+    T=lambda value: UI_KO.get(value,value) if ko else value
+    L=lambda en,kr: kr if ko else en
+    st.caption('화학정보학 / 연구 분석 플랫폼 / V1.3' if ko else 'CHEMINFORMATICS / RESEARCH WORKSPACE / V1.3')
     st.title('MolScreen Lab')
-    st.write('Molecular screening & structural exploration')
-    st.info('Public or authorized data only. This research prototype is not an activity predictor.')
+    st.write(T('Molecular screening & structural exploration'))
+    st.info(T('Public or authorized data only. This research prototype is not an activity predictor.'))
     with st.sidebar:
-        st.header('Screening configuration')
-        ref=st.text_area('Reference SMILES (optional)',DEFAULT)
-        lip=st.slider('Maximum Lipinski violations',0,4,1)
-        pains=st.checkbox('Exclude PAINS alerts from selected list',True)
-        tpsa=st.checkbox('Apply TPSA limit')
-        tp=st.number_input('Maximum TPSA (Å²)',0.0,1000.0,90.0,disabled=not tpsa)
-        sim=st.checkbox('Apply similarity cutoff')
-        si=st.slider('Minimum Tanimoto similarity',0.0,1.0,0.3,0.05,disabled=not sim)
-        k=st.slider('Requested clusters',2,10,3)
-    upload=st.file_uploader('Upload compound library (Excel or CSV)',type=['xlsx','csv'])
-    st.download_button('Download sample CSV',SAMPLE.to_csv(index=False).encode(),'molscreen_sample.csv','text/csv')
+        st.header(T('Screening configuration'))
+        ref=st.text_area(T('Reference SMILES (optional)'),DEFAULT,key='reference_smiles')
+        lip=st.slider(T('Maximum Lipinski violations'),0,4,1,key='lipinski_max')
+        pains=st.checkbox(T('Exclude PAINS alerts from selected list'),True,key='exclude_pains')
+        tpsa=st.checkbox(T('Apply TPSA limit'),key='enable_tpsa')
+        tp=st.number_input(T('Maximum TPSA (Å²)'),0.0,1000.0,90.0,disabled=not tpsa,key='max_tpsa')
+        sim=st.checkbox(T('Apply similarity cutoff'),key='enable_similarity')
+        si=st.slider(T('Minimum Tanimoto similarity'),0.0,1.0,0.3,0.05,disabled=not sim,key='min_similarity')
+        k=st.slider(T('Requested clusters'),2,10,3,key='cluster_count')
+    upload=st.file_uploader(T('Upload compound library (Excel or CSV)'),type=['xlsx','csv'],key='library_upload')
+    st.download_button(T('Download sample CSV'),SAMPLE.to_csv(index=False).encode(),'molscreen_sample.csv','text/csv')
     try:
         if upload is None:
-            data=SAMPLE.copy(); st.caption('Using six public example structures.')
+            data=SAMPLE.copy(); st.caption(T('Using six public example structures.'))
         else:
             if upload.name.lower().endswith('.csv'):
                 import csv
-                text=upload.getvalue().decode('utf-8-sig')
+                try: text=upload.getvalue().decode('utf-8-sig')
+                except UnicodeDecodeError: text=upload.getvalue().decode('cp949')
                 rows=list(csv.reader(text.splitlines(keepends=True)))
                 raw=pd.DataFrame(rows)
             else:
                 book=pd.ExcelFile(upload,engine='openpyxl')
-                sheet=st.selectbox('Excel sheet',book.sheet_names)
+                sheet=st.selectbox(T('Excel sheet'),book.sheet_names,key='sheet_select')
                 raw=pd.read_excel(book,sheet_name=sheet,header=None,dtype=object)
             if raw.empty: raise ValueError('The file or sheet is empty.')
             detected=find_header(raw)
-            header=int(st.number_input('Header row (Excel row number)',min_value=1,max_value=len(raw),value=detected+1,key=f'header_{upload.name}_{sheet if not upload.name.lower().endswith(".csv") else "csv"}_{detected}_{len(raw)}'))-1
+            header=int(st.number_input(T('Header row (Excel row number)'),min_value=1,max_value=len(raw),value=detected+1,key=f'header_{upload.name}_{sheet if not upload.name.lower().endswith(".csv") else "csv"}_{detected}_{len(raw)}'))-1
             table=table_from_raw(raw,header)
             columns=list(table.columns)
             suggested_smiles=suggest_column(columns,SMILES_ALIASES)
             suggested_name=suggest_column(columns,NAME_ALIASES)
-            smiles_col=st.selectbox('SMILES column', [None]+columns,index=columns.index(suggested_smiles)+1 if suggested_smiles else 0,format_func=lambda x: x if x is not None else 'Select a column')
+            smiles_col=st.selectbox(T('SMILES column'), [None]+columns,index=columns.index(suggested_smiles)+1 if suggested_smiles else 0,format_func=lambda x: x if x is not None else T('Select a column'),key='smiles_mapping')
             name_options=[None]+[c for c in columns if c!=smiles_col]
-            name_col=st.selectbox('Compound name column',name_options,index=name_options.index(suggested_name) if suggested_name in name_options else 0,format_func=lambda x: x if x is not None else 'Generate compound IDs')
-            if smiles_col is None: st.warning('Select the column containing SMILES.'); return
+            name_col=st.selectbox(T('Compound name column'),name_options,index=name_options.index(suggested_name) if suggested_name in name_options else 0,format_func=lambda x: x if x is not None else T('Generate compound IDs'),key='name_mapping')
+            if smiles_col is None: st.warning(T('Select the column containing SMILES.')); return
             data=map_input(table,name_col,smiles_col)
-            st.caption(f'{len(data)} data rows after header row {header+1}. Original identifiers are retained.')
+            st.caption(L(f'{len(data)} data rows after header row {header+1}. Original identifiers are retained.',f'제목 행 {header+1} 이후 데이터 {len(data)}개를 읽었습니다. 원본 식별 정보는 유지됩니다.'))
         st.dataframe(data.head(10),hide_index=True)
     except Exception as e:
-        st.error(str(e)); return
+        st.error(T(str(e))); return
     import hashlib
     key=(hashlib.sha256(pd.util.hash_pandas_object(data,index=True).values.tobytes()).hexdigest(),tuple(data.columns),ref,lip,pains,tpsa,tp,sim,si,k)
-    if st.button('Run analysis',type='primary'):
+    if st.button(T('Run analysis'),type='primary'):
         st.session_state.pop('screen',None)
         try:
-            with st.spinner('Calculating molecular descriptors and fingerprints...'):
+            with st.spinner(T('Calculating molecular descriptors and fingerprints...')):
                 result,settings=analyze(data,ref,lip,pains,tp if tpsa else None,si if sim else None,k)
                 st.session_state['screen']=(key,result,settings)
-        except Exception as e: st.error(str(e))
+        except Exception as e: st.error(T(str(e)))
     if 'screen' not in st.session_state: return
     old,result,settings=st.session_state['screen']
-    if old!=key: st.warning('Input or settings changed. Run analysis again.'); return
+    if old!=key: st.warning(T('Input or settings changed. Run analysis again.')); return
     cols=st.columns(4)
-    for c,(name,n) in zip(cols,[('Total',len(result)),('Selected',(result.Screening_Result=='Selected').sum()),('Review',(result.Screening_Result=='Review').sum()),('Invalid',(result.Screening_Result=='Invalid').sum())]): c.metric(name,int(n))
-    t1,t2,t3,t5,t4=st.tabs(['Analysis results','Structure gallery','AI clustering','Scaffold analysis','Methods & export'])
+    for c,(name,n) in zip(cols,[('Total',len(result)),('Selected',(result.Screening_Result=='Selected').sum()),('Review',(result.Screening_Result=='Review').sum()),('Invalid',(result.Screening_Result=='Invalid').sum())]): c.metric(L(name, STATUS_KO[name]),int(n))
+    t1,t2,t3,t5,t4=st.tabs([T('Analysis results'),T('Structure gallery'),T('AI clustering'),T('Scaffold analysis'),T('Methods & export')])
     with t1:
-        choice=st.radio('Show', ['All','Selected','Review','Invalid'],horizontal=True)
+        choice=st.radio(T('Show'), ['All','Selected','Review','Invalid'],horizontal=True,format_func=lambda x:L(x,STATUS_KO[x]),key='result_filter')
         subset=result if choice=='All' else result[result.Screening_Result==choice]
-        st.dataframe(subset,hide_index=True)
-        st.caption('Selection means matching configured rules, not proven activity or safety.')
+        st.dataframe(localized_frame(subset,ko),hide_index=True)
+        st.caption(T('Selection means matching configured rules, not proven activity or safety.'))
     with t2:
         valid=result[result.Screening_Result!='Invalid'].head(12)
         mols=[molecule(x) for x in valid.SMILES]
         legends=[str(r.Compound)[:45]+(f' | T={r.Tanimoto_Similarity:.3f}' if pd.notna(r.Tanimoto_Similarity) else '') for r in valid.itertuples()]
         if mols: st.image(Draw.MolsToGridImage(mols,molsPerRow=3,subImgSize=(300,220),legends=legends))
-        else: st.write('No valid structures.')
-        st.caption('Up to 12 valid compounds, ranked by similarity if a reference is supplied.')
+        else: st.write(T('No valid structures.'))
+        st.caption(T('Up to 12 valid compounds, ranked by similarity if a reference is supplied.'))
     with t3:
         plotted=result.dropna(subset=['PCA1','PCA2'])
         if not plotted.empty:
@@ -240,34 +271,34 @@ def main():
                 if len(plotted)<=20:
                     for r in g.itertuples(): ax.annotate(str(r.Compound)[:24],(r.PCA1,r.PCA2),xytext=(4,4),textcoords='offset points',fontsize=8)
             ax.set(xlabel='PC1',ylabel='PC2'); ax.legend(); fig.tight_layout(); st.pyplot(fig); plt.close(fig)
-            st.caption(f"PCA explained variance: {settings['PCA explained variance']:.1%}")
-        else: st.write('At least two distinct fingerprints are needed for PCA.')
-        st.caption('K-means uses Euclidean distance, not Tanimoto distance. Cluster IDs do not represent activity or rank.')
+            st.caption(L('PCA explained variance: ','PCA 설명 분산 비율: ')+f"{settings['PCA explained variance']:.1%}")
+        else: st.write(T('At least two distinct fingerprints are needed for PCA.'))
+        st.caption(T('K-means uses Euclidean distance, not Tanimoto distance. Cluster IDs do not represent activity or rank.'))
     with t5:
         summary=scaffold_summary(result)
         assigned=result[result.Scaffold_Status=='Assigned']
         a,b,c=st.columns(3)
-        a.metric('Unique scaffolds',len(summary))
-        b.metric('Assigned compounds',len(assigned))
-        c.metric('Unassigned rows',len(result)-len(assigned))
-        st.caption('Bemis–Murcko cores retain rings and linkers; most terminal side chains are removed. Stereochemistry is ignored for grouping. No-ring, mixture, metal and invalid structures are not grouped into a common scaffold.')
-        st.dataframe(result.Scaffold_Status.value_counts().rename_axis('Status').reset_index(name='Rows'),hide_index=True)
+        a.metric(T('Unique scaffolds'),len(summary))
+        b.metric(T('Assigned compounds'),len(assigned))
+        c.metric(T('Unassigned rows'),len(result)-len(assigned))
+        st.caption(T('Bemis–Murcko cores retain rings and linkers; most terminal side chains are removed. Stereochemistry is ignored for grouping. No-ring, mixture, metal and invalid structures are not grouped into a common scaffold.'))
+        st.dataframe(localized_frame(result.Scaffold_Status.value_counts().rename_axis('Status').reset_index(name='Rows'),ko),hide_index=True)
         if not summary.empty:
             st.bar_chart(summary.set_index('Scaffold_ID').Compound_Count.head(20))
-            st.dataframe(summary,hide_index=True)
-            sid=st.selectbox('Inspect scaffold',summary.Scaffold_ID.tolist())
+            st.dataframe(localized_frame(summary,ko),hide_index=True)
+            sid=st.selectbox(T('Inspect scaffold'),summary.Scaffold_ID.tolist(),key='scaffold_inspect')
             group=assigned[assigned.Scaffold_ID==sid]
             core=molecule(group.Scaffold_SMILES.iloc[0])
-            st.image(Draw.MolToImage(core,size=(320,220)),caption=f'{sid}: common core')
-            st.dataframe(group,hide_index=True)
+            st.image(Draw.MolToImage(core,size=(320,220)),caption=f'{sid}: '+L('common core','공통 골격'))
+            st.dataframe(localized_frame(group,ko),hide_index=True)
             shown=group.head(12)
             st.image(Draw.MolsToGridImage([molecule(v) for v in shown.SMILES],molsPerRow=3,subImgSize=(300,220),legends=[str(v)[:45] for v in shown.Compound]))
-            st.caption('Up to 12 member structures. Counts include duplicate input rows; unique structures are listed separately. Scaffold membership is not evidence of shared activity.')
+            st.caption(T('Up to 12 member structures. Counts include duplicate input rows; unique structures are listed separately. Scaffold membership is not evidence of shared activity.'))
         else:
-            st.info('No eligible ring scaffolds in this input.')
+            st.info(T('No eligible ring scaffolds in this input.'))
     with t4:
-        st.dataframe(pd.DataFrame([(a,str(b)) for a,b in settings.items()],columns=['Parameter','Value']),hide_index=True)
-        st.write('PAINS is a structural warning, not confirmed assay interference. Lipinski is an oral drug-likeness heuristic. No IC50 prediction or experimental validation is included.')
-    st.download_button('Export Excel report',export_report(result,settings),'MolScreen_Final_Report.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+        st.dataframe(localized_frame(pd.DataFrame([(L(a,SETTING_KO.get(a,a)),str(b)) for a,b in settings.items()],columns=['Parameter','Value']),ko),hide_index=True)
+        st.write(T('PAINS is a structural warning, not confirmed assay interference. Lipinski is an oral drug-likeness heuristic. No IC50 prediction or experimental validation is included.'))
+    st.download_button(T('Export Excel report'),export_report(result,settings),'MolScreen_Final_Report.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 if __name__=='__main__': main()
